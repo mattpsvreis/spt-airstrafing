@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+_ref_aero_decompile/
+_ref_eft/
+plugin/out/
+*.dll
+!libs/**/*.dll
+.idea/
+*.DotSettings.user
