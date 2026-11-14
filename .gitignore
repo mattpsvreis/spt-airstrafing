@@ -1,12 +1,25 @@
+# Build
 bin/
 obj/
+plugin/bin/
+plugin/obj/
+plugin/out/
+
+# IDE / tooling
 .vs/
+.idea/
 *.user
 *.suo
-_ref_aero_decompile/**
+*.DotSettings.user
+
+# Local refs / scratch (not shipped)
+_ref_aero_decompile/
 _ref_eft/
-plugin/out/
+_tmp*/
 *.dll
 !libs/**/*.dll
-.idea/
-*.DotSettings.user
+
+# Release staging (keep published zips under releases/)
+releases/_stage/
+*.zip
+!releases/*.zip

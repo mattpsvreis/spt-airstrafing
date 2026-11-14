@@ -1,9 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>SourceMovement</AssemblyName>
-    <RootNamespace>SourceMovement</RootNamespace>
+    <AssemblyName>AirStrafing</AssemblyName>
+    <RootNamespace>AirStrafing</RootNamespace>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -11,7 +11,7 @@
     <SPTPath Condition="'$(SPTPath)' == ''">D:\SPT</SPTPath>
     <ManagedPath>$(SPTPath)\EscapeFromTarkov_Data\Managed</ManagedPath>
     <BepInExCore>$(SPTPath)\BepInEx\core</BepInExCore>
-    <DeployPath>$(SPTPath)\BepInEx\plugins\SourceMovement</DeployPath>
+    <DeployPath>$(SPTPath)\BepInEx\plugins\AirStrafing</DeployPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,4 +31,3 @@
     <Message Importance="high" Text="Deployed $(TargetFileName) to $(DeployPath)" />
   </Target>
 </Project>
-

@@ -4,12 +4,12 @@ using BepInEx.Logging;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
-using SourceMovement.Patches;
+using AirStrafing.Patches;
 using UnityEngine;
 
-namespace SourceMovement;
+namespace AirStrafing;
 
-[BepInPlugin("com.dark.sourcemovement", "SourceMovement", "1.0.9")]
+[BepInPlugin("com.dark.airstrafing", "Air Strafing", "1.2.0")]
 public sealed class Plugin : BaseUnityPlugin
 {
 	internal static ManualLogSource Log;
@@ -17,20 +17,9 @@ public sealed class Plugin : BaseUnityPlugin
 
 	internal static Player LocalPlayer;
 	internal static MovementContext LocalMovementContext;
-	internal static float LastGroundedAt = -10f;
-	internal static float SoftBhopLandUntil = -10f;
-	internal static float JumpBufferUntil = -10f;
 	internal static Vector3 LastWorldHorizontalVelocity;
 	internal static Vector3 AirVelocity;
-	internal static bool WasAirborne;
-	internal static int GroundModelFrame = -1;
-	internal static Vector2 LastUnitVelocity;
-	internal static float FloorRatio = 1f;
-
-	internal static int GroundStepHits;
 	internal static int AirStepHits;
-	internal static int GroundSkipNotLocal;
-	internal static int GroundSkipSprint;
 
 	private static FieldInfo _mcPlayerField;
 	private float _diagAt;
@@ -44,15 +33,9 @@ public sealed class Plugin : BaseUnityPlugin
 
 		_mcPlayerField = AccessTools.Field(typeof(MovementContext), "_player");
 
-		// CreateAndPatchAll — PatchAll(assembly) can miss method-only attributes.
-		Harmony.CreateAndPatchAll(typeof(GroundMovementPatch), "com.dark.sourcemovement");
-		Harmony.CreateAndPatchAll(typeof(AirMovementPatch), "com.dark.sourcemovement");
-		Harmony.CreateAndPatchAll(typeof(SoftBhopPatch), "com.dark.sourcemovement");
-		Harmony.CreateAndPatchAll(typeof(InertiaFeelPatch), "com.dark.sourcemovement");
-		Harmony.CreateAndPatchAll(typeof(StanceTransitionPatch), "com.dark.sourcemovement");
-		Harmony.CreateAndPatchAll(typeof(SmoothStopPatch), "com.dark.sourcemovement");
+		Harmony.CreateAndPatchAll(typeof(AirMovementPatch), "com.dark.airstrafing");
 
-		var harmony = new Harmony("com.dark.sourcemovement");
+		var harmony = new Harmony("com.dark.airstrafing");
 		int patched = 0;
 		foreach (MethodBase original in harmony.GetPatchedMethods())
 		{
@@ -60,7 +43,7 @@ public sealed class Plugin : BaseUnityPlugin
 			Log.LogInfo($"Patched: {original.DeclaringType?.Name}.{original.Name}");
 		}
 
-		Log.LogInfo($"SourceMovement 1.0.9 loaded — {patched} methods patched");
+		Log.LogInfo($"Air Strafing 1.2.0 loaded — {patched} methods patched");
 	}
 
 	private void Update()
@@ -77,32 +60,10 @@ public sealed class Plugin : BaseUnityPlugin
 		if (LocalPlayer != _raidPlayer)
 		{
 			_raidPlayer = LocalPlayer;
-			InertiaFeelPatch.Refresh();
-			Log.LogInfo($"Bound to local player '{LocalPlayer.Profile?.Nickname}' MovementContext={(LocalMovementContext != null)}");
+			Log.LogInfo($"Bound to local player '{LocalPlayer.Profile?.Nickname}'");
 		}
 
 		bool grounded = LocalMovementContext.IsGrounded;
-		if (grounded)
-		{
-			LastGroundedAt = Time.time;
-			if (WasAirborne)
-			{
-				SoftBhopLandUntil = Time.time + Settings.SoftBhopLandWindow.Value;
-				WasAirborne = false;
-
-				if (Settings.SoftBhop.Value && Time.time <= JumpBufferUntil)
-				{
-					JumpBufferUntil = -10f;
-					SoftBhopPatch.ClearFallPenalty(LocalMovementContext);
-					LocalMovementContext.TryJump();
-				}
-			}
-		}
-		else
-		{
-			WasAirborne = true;
-		}
-
 		Vector3 flat = new Vector3(LocalPlayer.Velocity.x, 0f, LocalPlayer.Velocity.z);
 		const float idleSqr = 0.04f;
 		if (flat.sqrMagnitude > idleSqr)
@@ -124,12 +85,8 @@ public sealed class Plugin : BaseUnityPlugin
 			_diagAt = Time.time + 2f;
 			string state = LocalMovementContext.CurrentState?.GetType().Name ?? "null";
 			Log.LogInfo(
-				$"diag groundHits={GroundStepHits} airHits={AirStepHits} skipLocal={GroundSkipNotLocal} skipSprint={GroundSkipSprint} " +
-				$"state={state} sprint={LocalMovementContext.IsSprintEnabled} grounded={grounded} spd={LastWorldHorizontalVelocity.magnitude:F2}");
-			GroundStepHits = 0;
+				$"diag airHits={AirStepHits} state={state} grounded={grounded} spd={LastWorldHorizontalVelocity.magnitude:F2}");
 			AirStepHits = 0;
-			GroundSkipNotLocal = 0;
-			GroundSkipSprint = 0;
 		}
 	}
 
@@ -143,9 +100,8 @@ public sealed class Plugin : BaseUnityPlugin
 		float speed = new Vector2(LastWorldHorizontalVelocity.x, LastWorldHorizontalVelocity.z).magnitude;
 		string state = LocalMovementContext.CurrentState?.GetType().Name ?? "?";
 		GUI.Label(
-			new Rect(12f, 12f, 640f, 72f),
-			$"SourceMovement  spd={speed:F2} m/s  state={state}  sprint={LocalMovementContext.IsSprintEnabled}\n" +
-			$"groundHits(2s window in log)  softLand={Time.time < SoftBhopLandUntil}");
+			new Rect(12f, 12f, 480f, 40f),
+			$"Air Strafing  spd={speed:F2} m/s  state={state}");
 	}
 
 	private static Player ResolveLocalPlayer()
@@ -181,17 +137,12 @@ public sealed class Plugin : BaseUnityPlugin
 
 	internal static Player GetPlayer(MovementContext mc)
 	{
-		if (mc == null)
+		if (mc == null || _mcPlayerField == null)
 		{
 			return null;
 		}
 
-		if (_mcPlayerField != null)
-		{
-			return _mcPlayerField.GetValue(mc) as Player;
-		}
-
-		return null;
+		return _mcPlayerField.GetValue(mc) as Player;
 	}
 
 	internal static bool IsLocal(MovementContext mc)
@@ -208,16 +159,5 @@ public sealed class Plugin : BaseUnityPlugin
 		}
 
 		return mc == LocalMovementContext && !mc.IsAI;
-	}
-
-	internal static float MetresPerUnit(float poseLevel)
-	{
-		return Mathf.Lerp(2.38f, 4.49f, Mathf.Clamp01(poseLevel));
-	}
-
-	internal static Vector2 MetresToUnitVelocity(Vector3 worldHoriz, float poseLevel)
-	{
-		float mpu = MetresPerUnit(poseLevel) * Mathf.Max(FloorRatio, 0.01f);
-		return new Vector2(worldHoriz.x, worldHoriz.z) / mpu;
 	}
 }
