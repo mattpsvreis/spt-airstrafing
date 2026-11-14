@@ -1,4 +1,4 @@
-using Comfort.Common;
+﻿using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using UnityEngine;
@@ -43,8 +43,12 @@ public static class InertiaFeelPatch
 		{
 			GameWorld world = Singleton<GameWorld>.Instance;
 			Player player = world?.MainPlayer;
-			// OnWeightUpdated invokes WeightRelatedValuesUpdated internally.
-			player?.Physical?.OnWeightUpdated();
+			if (player?.Physical != null)
+			{
+				player.Physical.OnWeightUpdated();
+			}
+
+			player?.MovementContext?.WeightRelatedValuesUpdated();
 		}
 		catch
 		{
@@ -52,3 +56,4 @@ public static class InertiaFeelPatch
 		}
 	}
 }
+

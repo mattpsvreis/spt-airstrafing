@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
@@ -8,7 +8,7 @@ namespace SourceMovement.Patches;
 
 public static class GroundMovementPatch
 {
-	[HarmonyPatch(typeof(MovePlayerState), "UpdateMovementDirection")]
+	[HarmonyPatch(typeof(MovePlayerState), nameof(MovePlayerState.UpdateMovementDirection))]
 	[HarmonyPrefix]
 	private static bool SourceGroundStep(MovePlayerState __instance, float deltaTime)
 	{
@@ -43,7 +43,7 @@ public static class GroundMovementPatch
 		}
 	}
 
-	[HarmonyPatch(typeof(MovePlayerState), "Enter")]
+	[HarmonyPatch(typeof(MovePlayerState), nameof(MovePlayerState.Enter))]
 	[HarmonyPostfix]
 	private static void SeedAfterSprintOrBhop(MovePlayerState __instance)
 	{
@@ -58,32 +58,28 @@ public static class GroundMovementPatch
 			return;
 		}
 
-		bool fromAir = mc.PreviousState != null
-			&& (mc.PreviousState.Name == EPlayerState.Jump
-			    || mc.PreviousState.Name == EPlayerState.JumpLanding
-			    || mc.PreviousState.Name == EPlayerState.Sprint);
-
-		// Soft-bhop / post-jump: seed only when there is real horizontal carry.
-		if (Settings.SoftBhop.Value && (Time.time <= Plugin.SoftBhopLandUntil + 0.08f || fromAir))
+		// Soft-bhop: seed unit velocity from last airborne world velocity on land.
+		if (Settings.SoftBhop.Value && Time.time <= Plugin.SoftBhopLandUntil + 0.05f)
 		{
-			Vector3 carry = Plugin.LastWorldHorizontalVelocity.sqrMagnitude > 0.05f
-				? Plugin.LastWorldHorizontalVelocity
-				: new Vector3(mc.Velocity.x, 0f, mc.Velocity.z);
-			if (carry.sqrMagnitude < 0.05f)
-			{
-				return;
-			}
-
-			Vector2 seeded = Plugin.MetresToUnitVelocity(carry, mc.PoseLevel);
+			Vector2 seeded = Plugin.MetresToUnitVelocity(Plugin.LastWorldHorizontalVelocity, mc.PoseLevel);
 			SourcePhysics.ClampHorizontal(ref seeded, Settings.MaxHorizontalSpeed.Value / Mathf.Max(Plugin.MetresPerUnit(mc.PoseLevel), 0.01f));
 			__instance._speed = seeded;
 			__instance._velocity = Vector2.zero;
-			__instance.moveTime = 0f;
-			SoftBhopPatch.ClearFallPenalty(mc);
+			return;
+		}
+
+		// Carry sprint exit momentum into Source walk model (same idea as Aero).
+		if (mc.PreviousState != null && mc.PreviousState.Name == EPlayerState.Sprint)
+		{
+			Vector3 velocity = mc.Velocity;
+			float mpu = Plugin.MetresPerUnit(mc.PoseLevel) * Mathf.Max(Plugin.FloorRatio, 1f);
+			Vector2 speed = Vector2.ClampMagnitude(new Vector2(velocity.x, velocity.z) / mpu, 2f);
+			__instance._speed = speed;
+			__instance._velocity = Vector2.zero;
 		}
 	}
 
-	[HarmonyPatch(typeof(MovePlayerState), "UpdatePosition")]
+	[HarmonyPatch(typeof(MovePlayerState), nameof(MovePlayerState.UpdatePosition))]
 	[HarmonyPrefix]
 	private static bool VelocityDrivenPosition(MovePlayerState __instance, float deltaTime)
 	{
@@ -152,8 +148,9 @@ public static class GroundMovementPatch
 
 		s._previousSpeed = s._targetSpeed;
 
-		float inertia01 = Mathf.Clamp01(mc.Inertia) * Settings.InertiaScale.Value;
-		float accel = Settings.Acceleration.Value * Mathf.Lerp(1f, 0.55f, inertia01);
+		float inertia01 = Mathf.Clamp01(mc.Inertia);
+		float inertiaScale = Mathf.Lerp(1f, Settings.InertiaScale.Value, 1f); // config already absolute scale
+		float accel = Settings.Acceleration.Value * Mathf.Lerp(1f, 0.55f, inertia01 * (1f - Mathf.Clamp01(inertiaScale)));
 		float friction = Settings.StoppingFriction.Value * Mathf.Lerp(1f, 0.7f, inertia01);
 
 		if (Settings.SoftBhop.Value && Time.time < Plugin.SoftBhopLandUntil)
@@ -226,3 +223,4 @@ public static class GroundMovementPatch
 		}
 	}
 }
+

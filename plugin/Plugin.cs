@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using BepInEx;
 using BepInEx.Logging;
 using Comfort.Common;
@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace SourceMovement;
 
-[BepInPlugin("com.dark.sourcemovement", "SourceMovement", "1.0.3")]
+[BepInPlugin("com.dark.sourcemovement", "SourceMovement", "1.0.9")]
 public sealed class Plugin : BaseUnityPlugin
 {
 	internal static ManualLogSource Log;
@@ -44,8 +44,7 @@ public sealed class Plugin : BaseUnityPlugin
 
 		_mcPlayerField = AccessTools.Field(typeof(MovementContext), "_player");
 
-		// Same registration style as Aero.Movement — PatchAll(assembly) can miss
-		// method-only Harmony attributes depending on HarmonyX version.
+		// CreateAndPatchAll — PatchAll(assembly) can miss method-only attributes.
 		Harmony.CreateAndPatchAll(typeof(GroundMovementPatch), "com.dark.sourcemovement");
 		Harmony.CreateAndPatchAll(typeof(AirMovementPatch), "com.dark.sourcemovement");
 		Harmony.CreateAndPatchAll(typeof(SoftBhopPatch), "com.dark.sourcemovement");
@@ -61,7 +60,7 @@ public sealed class Plugin : BaseUnityPlugin
 			Log.LogInfo($"Patched: {original.DeclaringType?.Name}.{original.Name}");
 		}
 
-		Log.LogInfo($"SourceMovement 1.0.3 loaded — {patched} methods patched");
+		Log.LogInfo($"SourceMovement 1.0.9 loaded — {patched} methods patched");
 	}
 
 	private void Update()
@@ -91,7 +90,6 @@ public sealed class Plugin : BaseUnityPlugin
 				SoftBhopLandUntil = Time.time + Settings.SoftBhopLandWindow.Value;
 				WasAirborne = false;
 
-				// Early jump press → fire on touchdown.
 				if (Settings.SoftBhop.Value && Time.time <= JumpBufferUntil)
 				{
 					JumpBufferUntil = -10f;
@@ -105,9 +103,8 @@ public sealed class Plugin : BaseUnityPlugin
 			WasAirborne = true;
 		}
 
-		Vector3 vel = LocalPlayer.Velocity;
-		Vector3 flat = new Vector3(vel.x, 0f, vel.z);
-		const float idleSqr = 0.04f; // ~0.2 m/s — below this we are effectively still
+		Vector3 flat = new Vector3(LocalPlayer.Velocity.x, 0f, LocalPlayer.Velocity.z);
+		const float idleSqr = 0.04f;
 		if (flat.sqrMagnitude > idleSqr)
 		{
 			LastWorldHorizontalVelocity = flat;
@@ -118,7 +115,6 @@ public sealed class Plugin : BaseUnityPlugin
 		}
 		else if (grounded)
 		{
-			// Standing still must clear carry, or the next jump inherits the last move direction.
 			LastWorldHorizontalVelocity = Vector3.zero;
 			AirVelocity = Vector3.zero;
 		}
@@ -211,7 +207,6 @@ public sealed class Plugin : BaseUnityPlugin
 			return player.IsYourPlayer;
 		}
 
-		// Fallback if field layout changes
 		return mc == LocalMovementContext && !mc.IsAI;
 	}
 

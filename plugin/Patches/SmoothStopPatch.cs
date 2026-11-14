@@ -1,4 +1,4 @@
-using EFT;
+﻿using EFT;
 using HarmonyLib;
 
 namespace SourceMovement.Patches;
@@ -31,3 +31,4 @@ public static class SmoothStopPatch
 		return true;
 	}
 }
+

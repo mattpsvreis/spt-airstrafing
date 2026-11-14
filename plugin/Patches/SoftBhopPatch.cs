@@ -1,4 +1,4 @@
-using Comfort.Common;
+﻿using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using UnityEngine;
@@ -62,14 +62,11 @@ public static class SoftBhopPatch
 		__instance.timeWithoutInput = 0f;
 		__instance.allowedTimeWithoutInput = 999f;
 
-		float carry = Plugin.LastWorldHorizontalVelocity.magnitude;
-		if (carry > 0.2f)
+		float unit = Mathf.Clamp01(
+			Plugin.LastWorldHorizontalVelocity.magnitude / Mathf.Max(Plugin.MetresPerUnit(mc.PoseLevel), 0.01f));
+		if (unit > mc.SmoothedCharacterMovementSpeed)
 		{
-			float unit = Mathf.Clamp01(carry / Mathf.Max(Plugin.MetresPerUnit(mc.PoseLevel), 0.01f));
-			if (unit > mc.SmoothedCharacterMovementSpeed)
-			{
-				mc.SmoothedCharacterMovementSpeed = unit;
-			}
+			mc.SmoothedCharacterMovementSpeed = unit;
 		}
 
 		Plugin.SoftBhopLandUntil = Time.time + Settings.SoftBhopLandWindow.Value;
@@ -97,10 +94,10 @@ public static class SoftBhopPatch
 		__instance.timeWithoutInput = 0f;
 
 		MovementContext mc = __instance.MovementContext;
-		float carry = Plugin.LastWorldHorizontalVelocity.magnitude;
-		if (carry > 0.2f)
+		float unit = Mathf.Clamp01(
+			Plugin.LastWorldHorizontalVelocity.magnitude / Mathf.Max(Plugin.MetresPerUnit(mc.PoseLevel), 0.01f));
+		if (unit > 0.01f)
 		{
-			float unit = Mathf.Clamp01(carry / Mathf.Max(Plugin.MetresPerUnit(mc.PoseLevel), 0.01f));
 			mc.SmoothedCharacterMovementSpeed = Mathf.Max(mc.SmoothedCharacterMovementSpeed, unit);
 		}
 	}
@@ -159,11 +156,13 @@ public static class SoftBhopPatch
 		bool allow = mc.IsGrounded || recentlyGrounded || briefFreefall || fromLanding;
 
 		Player player = Plugin.GetPlayer(mc) ?? Singleton<GameWorld>.Instance?.MainPlayer;
-		// Falling too hard — cancel coyote/slope grace (real falls, not stair chatter).
-		if (allow && !mc.IsGrounded && !fromLanding && player != null
-		    && player.Velocity.y < Settings.MaxCoyoteFallSpeed.Value)
+		if (player != null && player.Velocity.y < Settings.MaxCoyoteFallSpeed.Value)
 		{
-			allow = false;
+			// Falling too hard — don't coyote.
+			if (!mc.IsGrounded && !fromLanding)
+			{
+				allow = recentlyGrounded && player.Velocity.y > Settings.MaxCoyoteFallSpeed.Value;
+			}
 		}
 
 		if (!allow)
@@ -189,3 +188,4 @@ public static class SoftBhopPatch
 		mc.RemoveStateSpeedLimit(Player.ESpeedLimit.Fall);
 	}
 }
+

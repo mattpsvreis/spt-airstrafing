@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace SourceMovement;
 
@@ -111,3 +111,4 @@ internal static class SourcePhysics
 
 	internal static bool NearlyZero(Vector3 v, float eps = 1e-6f) => v.sqrMagnitude < eps * eps;
 }
+

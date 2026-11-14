@@ -1,4 +1,4 @@
-using EFT;
+﻿using EFT;
 using HarmonyLib;
 using UnityEngine;
 
@@ -25,3 +25,4 @@ public static class StanceTransitionPatch
 		}
 	}
 }
+
