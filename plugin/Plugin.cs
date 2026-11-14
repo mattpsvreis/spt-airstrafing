@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace AirStrafing;
 
-[BepInPlugin("com.dark.airstrafing", "Air Strafing", "1.2.0")]
+[BepInPlugin("com.dark.airstrafing", "Air Strafing", "1.2.1")]
 public sealed class Plugin : BaseUnityPlugin
 {
 	internal static ManualLogSource Log;
@@ -19,10 +19,8 @@ public sealed class Plugin : BaseUnityPlugin
 	internal static MovementContext LocalMovementContext;
 	internal static Vector3 LastWorldHorizontalVelocity;
 	internal static Vector3 AirVelocity;
-	internal static int AirStepHits;
 
 	private static FieldInfo _mcPlayerField;
-	private float _diagAt;
 	private Player _raidPlayer;
 
 	private void Awake()
@@ -35,15 +33,22 @@ public sealed class Plugin : BaseUnityPlugin
 
 		Harmony.CreateAndPatchAll(typeof(AirMovementPatch), "com.dark.airstrafing");
 
-		var harmony = new Harmony("com.dark.airstrafing");
-		int patched = 0;
-		foreach (MethodBase original in harmony.GetPatchedMethods())
+		if (Settings.VerboseLogs.Value)
 		{
-			patched++;
-			Log.LogInfo($"Patched: {original.DeclaringType?.Name}.{original.Name}");
-		}
+			var harmony = new Harmony("com.dark.airstrafing");
+			int patched = 0;
+			foreach (MethodBase original in harmony.GetPatchedMethods())
+			{
+				patched++;
+				Log.LogInfo($"Patched: {original.DeclaringType?.Name}.{original.Name}");
+			}
 
-		Log.LogInfo($"Air Strafing 1.2.0 loaded — {patched} methods patched");
+			Log.LogInfo($"Air Strafing 1.2.1 loaded — {patched} methods patched");
+		}
+		else
+		{
+			Log.LogInfo("Air Strafing 1.2.1 loaded");
+		}
 	}
 
 	private void Update()
@@ -60,7 +65,10 @@ public sealed class Plugin : BaseUnityPlugin
 		if (LocalPlayer != _raidPlayer)
 		{
 			_raidPlayer = LocalPlayer;
-			Log.LogInfo($"Bound to local player '{LocalPlayer.Profile?.Nickname}'");
+			if (Settings.VerboseLogs.Value)
+			{
+				Log.LogInfo($"Bound to local player '{LocalPlayer.Profile?.Nickname}'");
+			}
 		}
 
 		bool grounded = LocalMovementContext.IsGrounded;
@@ -79,15 +87,6 @@ public sealed class Plugin : BaseUnityPlugin
 			LastWorldHorizontalVelocity = Vector3.zero;
 			AirVelocity = Vector3.zero;
 		}
-
-		if (Time.time >= _diagAt)
-		{
-			_diagAt = Time.time + 2f;
-			string state = LocalMovementContext.CurrentState?.GetType().Name ?? "null";
-			Log.LogInfo(
-				$"diag airHits={AirStepHits} state={state} grounded={grounded} spd={LastWorldHorizontalVelocity.magnitude:F2}");
-			AirStepHits = 0;
-		}
 	}
 
 	private void OnGUI()
@@ -99,9 +98,10 @@ public sealed class Plugin : BaseUnityPlugin
 
 		float speed = new Vector2(LastWorldHorizontalVelocity.x, LastWorldHorizontalVelocity.z).magnitude;
 		string state = LocalMovementContext.CurrentState?.GetType().Name ?? "?";
+		bool grounded = LocalMovementContext.IsGrounded;
 		GUI.Label(
-			new Rect(12f, 12f, 480f, 40f),
-			$"Air Strafing  spd={speed:F2} m/s  state={state}");
+			new Rect(12f, 12f, 560f, 40f),
+			$"Air Strafing  spd={speed:F2} m/s  state={state}  grounded={grounded}");
 	}
 
 	private static Player ResolveLocalPlayer()
