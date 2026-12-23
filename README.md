@@ -15,7 +15,7 @@ Air Strafing is a client-sided BepInEx plugin for SPT that adds **Source Engine-
 
 ## Install
 
-1. Download the provided release files.
+1. Download the provided release files for SPT 5.0.
 2. Drop the files into your root SPT folder, this is where `SPT_Runtime` and `BepInEx` folders are located at.
 
 ## License

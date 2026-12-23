@@ -1,33 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>AirStrafing</AssemblyName>
     <RootNamespace>AirStrafing</RootNamespace>
     <Nullable>disable</Nullable>
-    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\</OutputPath>
-    <SPTPath Condition="'$(SPTPath)' == ''">D:\SPT</SPTPath>
-    <ManagedPath>$(SPTPath)\EscapeFromTarkov_Data\Managed</ManagedPath>
-    <BepInExCore>$(SPTPath)\BepInEx\core</BepInExCore>
-    <DeployPath>$(SPTPath)\BepInEx\plugins\AirStrafing</DeployPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="0Harmony" HintPath="$(BepInExCore)\0Harmony.dll" Private="False" />
-    <Reference Include="BepInEx" HintPath="$(BepInExCore)\BepInEx.dll" Private="False" />
-    <Reference Include="Assembly-CSharp" HintPath="$(ManagedPath)\Assembly-CSharp.dll" Private="False" />
-    <Reference Include="Comfort" HintPath="$(ManagedPath)\Comfort.dll" Private="False" />
-    <Reference Include="UnityEngine" HintPath="$(ManagedPath)\UnityEngine.dll" Private="False" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedPath)\UnityEngine.CoreModule.dll" Private="False" />
-    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(ManagedPath)\UnityEngine.PhysicsModule.dll" Private="False" />
-    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedPath)\UnityEngine.IMGUIModule.dll" Private="False" />
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.0-pre.*" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
-
-  <Target Name="DeployToSPT" AfterTargets="Build" Condition="Exists('$(SPTPath)\BepInEx\plugins')">
-    <MakeDir Directories="$(DeployPath)" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DeployPath)" SkipUnchangedFiles="true" />
-    <Message Importance="high" Text="Deployed $(TargetFileName) to $(DeployPath)" />
-  </Target>
 </Project>

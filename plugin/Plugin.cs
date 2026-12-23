@@ -1,18 +1,18 @@
-﻿using System.Reflection;
+﻿using System;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
-using HarmonyLib;
-using AirStrafing.Patches;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace AirStrafing;
 
-[BepInPlugin("com.dark.airstrafing", "Air Strafing", "1.2.1")]
-public sealed class Plugin : BaseUnityPlugin
+[BepInPlugin("com.dark.airstrafing", "Air Strafing", "2.0.0")]
+public sealed class Plugin : BasePlugin
 {
-	internal static ManualLogSource Log;
+	internal new static ManualLogSource Log;
 	internal static Plugin Instance;
 
 	internal static Player LocalPlayer;
@@ -20,38 +20,22 @@ public sealed class Plugin : BaseUnityPlugin
 	internal static Vector3 LastWorldHorizontalVelocity;
 	internal static Vector3 AirVelocity;
 
-	private static FieldInfo _mcPlayerField;
-	private Player _raidPlayer;
+	private static Player _raidPlayer;
 
-	private void Awake()
+	public override void Load()
 	{
-		Log = Logger;
+		Log = base.Log;
 		Instance = this;
 		Settings.Bind(Config);
 
-		_mcPlayerField = AccessTools.Field(typeof(MovementContext), "_player");
+		new Patches.JumpEnterPatch().Enable();
+		new Patches.JumpMovementPatch().Enable();
 
-		Harmony.CreateAndPatchAll(typeof(AirMovementPatch), "com.dark.airstrafing");
-
-		if (Settings.VerboseLogs.Value)
-		{
-			var harmony = new Harmony("com.dark.airstrafing");
-			int patched = 0;
-			foreach (MethodBase original in harmony.GetPatchedMethods())
-			{
-				patched++;
-				Log.LogInfo($"Patched: {original.DeclaringType?.Name}.{original.Name}");
-			}
-
-			Log.LogInfo($"Air Strafing 1.2.1 loaded — {patched} methods patched");
-		}
-		else
-		{
-			Log.LogInfo("Air Strafing 1.2.1 loaded");
-		}
+		AddComponent<AirStrafingComponent>();
+		Log.LogInfo("Air Strafing 2.0.0 loaded");
 	}
 
-	private void Update()
+	internal static void Tick()
 	{
 		LocalPlayer = ResolveLocalPlayer();
 		LocalMovementContext = LocalPlayer != null ? LocalPlayer.MovementContext : null;
@@ -89,7 +73,7 @@ public sealed class Plugin : BaseUnityPlugin
 		}
 	}
 
-	private void OnGUI()
+	internal static void DrawDebug()
 	{
 		if (!Settings.SpeedDebug.Value || LocalMovementContext == null)
 		{
@@ -137,12 +121,7 @@ public sealed class Plugin : BaseUnityPlugin
 
 	internal static Player GetPlayer(MovementContext mc)
 	{
-		if (mc == null || _mcPlayerField == null)
-		{
-			return null;
-		}
-
-		return _mcPlayerField.GetValue(mc) as Player;
+		return mc?._player;
 	}
 
 	internal static bool IsLocal(MovementContext mc)
@@ -159,5 +138,22 @@ public sealed class Plugin : BaseUnityPlugin
 		}
 
 		return mc == LocalMovementContext && !mc.IsAI;
+	}
+}
+
+public class AirStrafingComponent : MonoBehaviour
+{
+	public AirStrafingComponent(IntPtr pointer) : base(pointer)
+	{
+	}
+
+	private void Update()
+	{
+		Plugin.Tick();
+	}
+
+	private void OnGUI()
+	{
+		Plugin.DrawDebug();
 	}
 }
