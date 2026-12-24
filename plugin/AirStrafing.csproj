@@ -5,11 +5,19 @@
     <AssemblyName>AirStrafing</AssemblyName>
     <RootNamespace>AirStrafing</RootNamespace>
     <Nullable>disable</Nullable>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Deterministic>true</Deterministic>
     <Version>2.0.0</Version>
+    <Authors>dark</Authors>
+    <Description>Source Engine-style mid-air strafing for SPT.</Description>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>

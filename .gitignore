@@ -20,6 +20,4 @@ _tmp*/
 !libs/**/*.dll
 
 # Release staging (keep published zips under releases/)
-releases/_stage/
-*.zip
-!releases/*.zip
+release/

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
@@ -9,11 +9,14 @@ using UnityEngine;
 
 namespace AirStrafing;
 
-[BepInPlugin("com.dark.airstrafing", "Air Strafing", "2.0.0")]
+[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 public sealed class Plugin : BasePlugin
 {
+	internal const string PluginGuid = "com.dark.airstrafing";
+	internal const string PluginName = "Air Strafing";
+	internal const string PluginVersion = "2.0.0";
+
 	internal new static ManualLogSource Log;
-	internal static Plugin Instance;
 
 	internal static Player LocalPlayer;
 	internal static MovementContext LocalMovementContext;
@@ -25,14 +28,13 @@ public sealed class Plugin : BasePlugin
 	public override void Load()
 	{
 		Log = base.Log;
-		Instance = this;
 		Settings.Bind(Config);
 
 		new Patches.JumpEnterPatch().Enable();
 		new Patches.JumpMovementPatch().Enable();
 
 		AddComponent<AirStrafingComponent>();
-		Log.LogInfo("Air Strafing 2.0.0 loaded");
+		Log.LogInfo($"{PluginName} {PluginVersion} loaded");
 	}
 
 	internal static void Tick()
