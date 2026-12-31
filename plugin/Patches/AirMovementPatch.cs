@@ -23,7 +23,8 @@ public class JumpEnterPatch : ModulePatch
 			return;
 		}
 
-		Vector3 live = new Vector3(mc.Velocity.x, 0f, mc.Velocity.z);
+		var velocity = mc.Velocity;
+		Vector3 live = new Vector3(velocity.x, 0f, velocity.z);
 		Vector3 seed = live.sqrMagnitude > 0.05f
 			? live
 			: Vector3.zero;
@@ -81,16 +82,19 @@ public class JumpMovementPatch : ModulePatch
 
 	private static void Process(JumpPlayerState jump, MovementContext mc, float deltaTime)
 	{
-		float elapsed = jump._stateTime - jump._liftDelay;
-		jump._currentLiftforce = jump._stateTime < jump._liftDelay
+		float stateTime = jump._stateTime;
+		float liftDelay = jump._liftDelay;
+		float elapsed = stateTime - liftDelay;
+		jump._currentLiftforce = stateTime < liftDelay
 			? Vector3.zero
 			: jump._liftForce * jump._skilledBoost + Physics.gravity * elapsed;
 
 		Vector3 wishDir = Vector3.zero;
 		float wishSpeed = 0f;
-		if (!SourcePhysics.NearlyZero(jump._moveDirection))
+		var direction = jump._moveDirection;
+		if (!SourcePhysics.NearlyZero(direction))
 		{
-			Vector3 local = new Vector3(jump._moveDirection.x, 0f, jump._moveDirection.y).normalized;
+			Vector3 local = new Vector3(direction.x, 0f, direction.y).normalized;
 			wishDir = mc.TransformVector(local);
 			wishDir.y = 0f;
 			if (wishDir.sqrMagnitude > 1e-6f)

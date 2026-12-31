@@ -4,6 +4,8 @@ Air Strafing is a client-sided BepInEx plugin for SPT that adds **Source Engine-
 
 This build is for SPT 5.0.
 
+**New in 2.1.0** — Air movement reads velocity and jump timing fewer times per frame. Your existing movement settings still apply.
+
 ## Behaviour
 
 - Replaces Tarkov jump air control with `AirAccelerate` wishdir strafe.

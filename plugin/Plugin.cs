@@ -14,7 +14,7 @@ public sealed class Plugin : BasePlugin
 {
 	internal const string PluginGuid = "com.dark.airstrafing";
 	internal const string PluginName = "Air Strafing";
-	internal const string PluginVersion = "2.0.0";
+	internal const string PluginVersion = "2.1.0";
 
 	internal new static ManualLogSource Log;
 
@@ -58,7 +58,8 @@ public sealed class Plugin : BasePlugin
 		}
 
 		bool grounded = LocalMovementContext.IsGrounded;
-		Vector3 flat = new Vector3(LocalPlayer.Velocity.x, 0f, LocalPlayer.Velocity.z);
+		var velocity = LocalPlayer.Velocity;
+		Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
 		const float idleSqr = 0.04f;
 		if (flat.sqrMagnitude > idleSqr)
 		{
@@ -98,9 +99,10 @@ public sealed class Plugin : BasePlugin
 			return null;
 		}
 
-		if (world.MainPlayer != null && world.MainPlayer.IsYourPlayer)
+		var mainPlayer = world.MainPlayer;
+		if (mainPlayer != null && mainPlayer.IsYourPlayer)
 		{
-			return world.MainPlayer;
+			return mainPlayer;
 		}
 
 		var list = world.AllAlivePlayersList;

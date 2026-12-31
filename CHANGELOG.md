@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 - 2026-12-31
+
+- Reuse movement direction, jump timing, velocity and local player references within each calculation.
+
 ## 2.0.0 — 2026-12-23
 
 SPT 5.0 upgrade. This build is for SPT 5.0.x only (EFT 1.3.5 / Unity 6 / IL2CPP / BepInEx 6). It is not compatible with SPT 4.x. No new features were added.
